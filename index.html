@@ -113,7 +113,6 @@
     let allAds = [];
     let currentTab = 'shop';
 
-    // Слушаем наши данные
     db.ref('users/' + currentUser).on('value', (snap) => {
       if (snap.exists()) {
         myData = snap.val();
@@ -124,7 +123,6 @@
       if (currentTab === 'garage') renderGarage();
     });
 
-    // Слушаем барахолку
     db.ref('market').on('value', (snap) => {
       allAds = [];
       snap.forEach(child => {
@@ -161,7 +159,6 @@
       myData.garage = myData.garage || [];
       myData.garage.push({ title: item.title, price: item.price, image: item.image });
       db.ref('users/' + currentUser).set(myData);
-      
       showToast(`Ты купил: ${item.title}`);
       render();
     }
