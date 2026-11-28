@@ -1,527 +1,288 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Scooter Market</title>
-<script src="https://telegram.org/js/telegram-web-app.js"></script>
-<style>
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body {
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    background: #0f172a;
-    color: #e2e8f0;
-    padding: 16px;
-    min-height: 100vh;
-  }
-  .header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    background: #1e293b;
-    padding: 12px 16px;
-    border-radius: 12px;
-    margin-bottom: 16px;
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-  .header h1 { font-size: 18px; color: #38bdf8; }
-  .balance { font-size: 16px; font-weight: bold; color: #4ade80; }
-  .balance span { color: #facc15; }
-
-  .tabs { display: flex; gap: 8px; margin-bottom: 16px; }
-  .tab {
-    flex: 1;
-    padding: 10px;
-    background: #1e293b;
-    border: none;
-    border-radius: 10px;
-    color: #94a3b8;
-    font-size: 14px;
-    cursor: pointer;
-    font-weight: 600;
-  }
-  .tab.active { background: #38bdf8; color: #0f172a; }
-
-  .grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-    gap: 16px;
-  }
-  .scooter-card {
-    background: #1e293b;
-    border-radius: 14px;
-    overflow: hidden;
-    display: flex;
-    flex-direction: column;
-    border: 1px solid #334155;
-  }
-  .scooter-img {
-    width: 100%;
-    height: 180px;
-    object-fit: cover;
-    background: #0f172a;
-    display: block;
-  }
-  .scooter-body { padding: 12px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
-  .scooter-title { font-size: 16px; font-weight: bold; color: #f1f5f9; }
-  .scooter-specs { font-size: 12px; color: #94a3b8; line-height: 1.4; flex: 1; }
-  .scooter-price {
-    font-size: 18px;
-    font-weight: bold;
-    color: #facc15;
-    margin-top: 4px;
-  }
-  .buy-btn {
-    margin-top: 8px;
-    padding: 10px;
-    background: #38bdf8;
-    color: #0f172a;
-    border: none;
-    border-radius: 8px;
-    font-weight: bold;
-    font-size: 14px;
-    cursor: pointer;
-    transition: background 0.2s;
-  }
-  .buy-btn:hover { background: #0ea5e9; }
-  .buy-btn:disabled { background: #475569; color: #94a3b8; cursor: not-allowed; }
-
-  .empty { text-align: center; padding: 40px; color: #64748b; }
-
-  /* Гараж и Барахолка */
-  .garage-item, .ad-item {
-    background: #1e293b;
-    padding: 12px;
-    border-radius: 10px;
-    margin-bottom: 8px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 8px;
-    border: 1px solid #334155;
-  }
-  .garage-item-info, .ad-info { flex: 1; }
-  .garage-item-title, .ad-title { font-weight: bold; color: #f1f5f9; }
-  .garage-item-price, .ad-price { font-size: 13px; color: #94a3b8; }
-  
-  .sell-btn {
-    padding: 8px 14px;
-    background: #ef4444;
-    color: white;
-    border: none;
-    border-radius: 8px;
-    font-weight: bold;
-    cursor: pointer;
-    font-size: 13px;
-  }
-  .sell-btn:hover { background: #dc2626; }
-
-  .buy-user-btn {
-    padding: 8px 14px;
-    background: #4ade80;
-    color: #0f172a;
-    border: none;
-    border-radius: 8px;
-    font-weight: bold;
-    cursor: pointer;
-    font-size: 13px;
-  }
-  .buy-user-btn:hover { background: #22c55e; }
-
-  /* Модалка */
-  .modal-overlay {
-    position: fixed;
-    inset: 0;
-    background: rgba(0,0,0,0.7);
-    display: none;
-    justify-content: center;
-    align-items: center;
-    padding: 16px;
-    z-index: 100;
-  }
-  .modal-overlay.show { display: flex; }
-  .modal {
-    background: #1e293b;
-    border-radius: 14px;
-    padding: 20px;
-    width: 100%;
-    max-width: 400px;
-  }
-  .modal h2 { font-size: 18px; margin-bottom: 12px; color: #f1f5f9; }
-  .modal input {
-    width: 100%;
-    padding: 10px;
-    margin-bottom: 10px;
-    border-radius: 8px;
-    border: 1px solid #334155;
-    background: #0f172a;
-    color: #e2e8f0;
-    font-size: 14px;
-  }
-  .modal-buttons { display: flex; gap: 8px; margin-top: 8px; }
-  .modal-buttons button {
-    flex: 1;
-    padding: 10px;
-    border: none;
-    border-radius: 8px;
-    font-weight: bold;
-    cursor: pointer;
-    font-size: 14px;
-  }
-  .modal-btn-cancel { background: #475569; color: #e2e8f0; }
-  .modal-btn-confirm { background: #38bdf8; color: #0f172a; }
-
-  .toast {
-    position: fixed;
-    bottom: 20px;
-    left: 50%;
-    transform: translateX(-50%);
-    background: #1e293b;
-    color: #e2e8f0;
-    padding: 12px 20px;
-    border-radius: 10px;
-    border: 1px solid #38bdf8;
-    font-size: 14px;
-    z-index: 200;
-    opacity: 0;
-    transition: opacity 0.3s;
-    pointer-events: none;
-    max-width: 90%;
-    text-align: center;
-  }
-  .toast.show { opacity: 1; }
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Scooter Market</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <!-- Firebase SDK -->
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database.js"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+    body { background: #1c1c1e; color: #fff; min-height: 100vh; padding-bottom: 30px; }
+    .header { background: #2c2c2e; padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 100; border-bottom: 1px solid #3a3a3c; }
+    .logo { font-size: 17px; font-weight: 700; color: #64b5f6; }
+    .balance { font-size: 15px; font-weight: 600; color: #4caf50; }
+    .tabs { display: flex; background: #2c2c2e; padding: 8px; gap: 6px; position: sticky; top: 53px; z-index: 99; }
+    .tab { flex: 1; padding: 11px 6px; border: none; border-radius: 10px; background: transparent; color: #aaa; font-size: 13px; font-weight: 600; cursor: pointer; }
+    .tab.active { background: #0a84ff; color: white; }
+    .content { padding: 12px; }
+    .card { background: #2c2c2e; border-radius: 14px; overflow: hidden; margin-bottom: 14px; border: 1px solid #3a3a3c; }
+    .card img { width: 100%; height: 180px; object-fit: cover; background: #111; display: block; }
+    .card-body { padding: 12px 14px; }
+    .card-title { font-size: 16px; font-weight: 700; margin-bottom: 3px; }
+    .card-rarity { font-size: 12px; color: #ff9f0a; margin-bottom: 6px; }
+    .card-specs { font-size: 13px; color: #aaa; line-height: 1.35; margin-bottom: 10px; }
+    .card-price { font-size: 18px; font-weight: 700; color: #ffd60a; margin-bottom: 10px; }
+    .btn { width: 100%; padding: 12px; border: none; border-radius: 10px; font-size: 15px; font-weight: 600; cursor: pointer; }
+    .btn-buy { background: #0a84ff; color: white; }
+    .btn-buy:disabled { background: #3a3a3c; color: #777; }
+    .btn-free { background: #30d158; color: white; }
+    .btn-sell { background: #ff453a; color: white; margin-top: 8px; }
+    .empty { text-align: center; padding: 50px 20px; color: #777; font-size: 15px; line-height: 1.5; }
+    .ad-item { background: #2c2c2e; padding: 12px; border-radius: 10px; margin-bottom: 10px; border: 1px solid #3a3a3c; display: flex; justify-content: space-between; align-items: center; }
+    .ad-info { flex: 1; }
+    .ad-title { font-weight: bold; color: #fff; font-size: 15px; }
+    .ad-price { font-size: 14px; color: #ffd60a; margin-top: 4px; }
+    .btn-buy-ad { background: #30d158; color: white; padding: 8px 16px; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 13px; }
+    .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.8); display: none; justify-content: center; align-items: center; padding: 16px; z-index: 100; }
+    .modal-overlay.show { display: flex; }
+    .modal { background: #2c2c2e; border-radius: 14px; padding: 20px; width: 100%; max-width: 320px; }
+    .modal h2 { font-size: 18px; margin-bottom: 10px; }
+    .modal input { width: 100%; padding: 12px; margin-bottom: 12px; border-radius: 8px; border: 1px solid #3a3a3c; background: #1c1c1e; color: #fff; font-size: 16px; }
+    .modal-buttons { display: flex; gap: 8px; }
+    .modal-buttons button { flex: 1; padding: 12px; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 14px; }
+    .modal-btn-cancel { background: #3a3a3c; color: #fff; }
+    .modal-btn-confirm { background: #0a84ff; color: #fff; }
+    .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: #2c2c2e; color: #fff; padding: 12px 20px; border-radius: 10px; border: 1px solid #0a84ff; font-size: 14px; z-index: 200; opacity: 0; transition: opacity 0.3s; pointer-events: none; text-align: center; }
+    .toast.show { opacity: 1; }
+  </style>
 </head>
 <body>
 
-<div class="header">
-  <h1>🛵 Scooter Market</h1>
-  <div class="balance">Баланс: <span id="balanceDisplay">0</span> ₪</div>
-</div>
+  <div class="header">
+    <div class="logo">🛵 Scooter Market</div>
+    <div class="balance" id="balance">Баланс: 0 ₪</div>
+  </div>
 
-<div class="tabs">
-  <button class="tab active" onclick="switchTab('shop', this)">🛒 Магазин</button>
-  <button class="tab" onclick="switchTab('garage', this)">🎒 Гараж</button>
-  <button class="tab" onclick="switchTab('market', this)">📢 Барахолка</button>
-</div>
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('shop')">🛒 Магазин</button>
+    <button class="tab" onclick="switchTab('garage')">🎒 Гараж</button>
+    <button class="tab" onclick="switchTab('market')">📢 Барахолка</button>
+  </div>
 
-<div id="tab-shop">
-  <div class="grid" id="shopGrid"></div>
-</div>
+  <div class="content" id="content"></div>
 
-<div id="tab-garage" style="display:none;">
-  <div id="garageList"></div>
-</div>
-
-<div id="tab-market" style="display:none;">
-  <div id="marketList"></div>
-</div>
-
-<!-- Модалка продажи -->
-<div class="modal-overlay" id="sellModal">
-  <div class="modal">
-    <h2>Продать самокат</h2>
-    <p id="sellModalTitle" style="margin-bottom:10px; color:#94a3b8; font-size:14px;"></p>
-    <input type="number" id="sellPriceInput" placeholder="Цена в шекелях" min="0">
-    <div class="modal-buttons">
-      <button class="modal-btn-cancel" onclick="closeSellModal()">Отмена</button>
-      <button class="modal-btn-confirm" onclick="confirmSell()">Выставить на барахолку</button>
+  <div class="modal-overlay" id="sellModal">
+    <div class="modal">
+      <h2>Продать самокат</h2>
+      <p id="sellModalTitle" style="color:#aaa; font-size:14px; margin-bottom:10px;"></p>
+      <input type="number" id="sellPriceInput" placeholder="Цена в шекелях" min="0">
+      <div class="modal-buttons">
+        <button class="modal-btn-cancel" onclick="closeSellModal()">Отмена</button>
+        <button class="modal-btn-confirm" onclick="confirmSell()">Выставить</button>
+      </div>
     </div>
   </div>
-</div>
 
-<div class="toast" id="toast"></div>
+  <div class="toast" id="toast"></div>
 
-<script>
-// ==================== ДАННЫЕ ====================
-// ВАЖНО: Если картинки в папке (например, img/), поменяй пути: "img/Sanya SST.jpg"   
-
- const API_URL = "https://user-gentle-thunder-3732.fly.dev";
-
-const SCOOTERS = [
-  {
-    id: "kugoo_g2_sst",
-    title: "Kugoo g2 pro (2020) SST",
-    price: 100000,
-    image: "Sanya SST.jpg",
-    specs: "Игровые Max speed 110 km/h / Самокат Сани стантера кастомный проект на много КВТ! !!!ЛИМИТКА!!!"
-  },
-  {
-    id: "kugoo_mogg4",
-    title: "Kugoo MOGG 4 pro",
-    price: 1000000,
-    image: "MOGG4.jpg",
-    specs: " Max speed 90 km/h / Самокат-проект на базе взорваного чепыря! !!!ЛИМИТКА!!!"
-  },
-  {
-    id: "kukirin_t3",
-    title: "Kukirin t3",
-    price: 5000,
-    image: "Тесла паркинг т3.png",
-    specs: " Max speed 45 km/h / Самокат Обыкновенный!"
-  },
-  {
-    id: "kukirin_g2_max",
-    title: "Kukirin g2 max",
-    price: 8000,
-    image: "Kukirin G2 MAX.png",
-    specs: "Max speed 55 km/h / Самокат как самокат, ничем не выделяется от остальных!"
-  },
-  {
-    id: "ninebot_g2_max",
-    title: "Ninebot g2 max",
-    price: 10000,
-    image: "Ninebot G2 MAX.png",
-    specs: "Max speed 25 km/h / Первый представитель компании Segway Ninebot в игре!"
-  },
-  {
-    id: "ninebot_t15_air",
-    title: "Ninebot t15 AIR",
-    price: 0,
-    image: "Ninebot t 15 AIR.jpg",
-    specs: "Max speed 25 km/h / Бесплатный начальный транспорт!!"
-  }
-];
-
-const STORAGE_KEY = "scooter_market_state_v2"; // Поменял версию, чтобы сбросить старые данные
-const DEFAULT_BALANCE = 10000;
-
-// ==================== СОСТОЯНИЕ ====================
-function loadState() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return { balance: DEFAULT_BALANCE, garage: [], market: [] };
-    const parsed = JSON.parse(raw);
-    return {
-      balance: typeof parsed.balance === "number" ? parsed.balance : DEFAULT_BALANCE,
-      garage: Array.isArray(parsed.garage) ? parsed.garage : [],
-      market: Array.isArray(parsed.market) ? parsed.market : []
+  <script>
+    // ТВОИ КЛЮЧИ FIREBASE
+    const firebaseConfig = {
+      apiKey: "AIzaSyDuCP3Nnd6yc26XYIm8-0aKqma9MadMGA4",
+      authDomain: "hachhachhach.firebaseapp.com",
+      databaseURL: "https://hachhachhach-default-rtdb.firebaseio.com",
+      projectId: "hachhachhach",
+      storageBucket: "hachhachhach.firebasestorage.app",
+      messagingSenderId: "539767112598",
+      appId: "1:539767112598:web:5ea431b165973555d013b7"
     };
-  } catch (e) {
-    console.error("loadState error:", e);
-    return { balance: DEFAULT_BALANCE, garage: [], market: [] };
-  }
-}
 
-function saveState(state) {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-  } catch (e) {
-    console.error("saveState error:", e);
-  }
-}
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
 
-let state = loadState();
+    const SCOOTERS = [
+      { id: "kugoo_g2_sst", title: "Kugoo g2 pro (2020) SST", price: 100000, rarity: "Лимитка", image: "Sanya SST.jpg", specs: "Max speed 110 km/h / ЛИМИТКА!" },
+      { id: "kugoo_mogg4", title: "Kugoo MOGG 4 pro", price: 1000000, rarity: "Лимитка", image: "MOGG4.jpg", specs: "Max speed 90 km/h / ЛИМИТКА!" },
+      { id: "kukirin_t3", title: "Kukirin t3", price: 5000, rarity: "Обычный", image: "Тесла паркинг т3.png", specs: "Max speed 45 km/h / Обычный" },
+      { id: "kukirin_g2_max", title: "Kukirin g2 max", price: 8000, rarity: "Обычный", image: "Kukirin G2 MAX.png", specs: "Max speed 55 km/h / Обычный" },
+      { id: "ninebot_g2_max", title: "Ninebot g2 max", price: 10000, rarity: "Обычный", image: "Ninebot G2 MAX.png", specs: "Max speed 25 km/h / Обычный" },
+      { id: "ninebot_t15_air", title: "Ninebot t15 AIR", price: 0, rarity: "Обычный", image: "Ninebot t15 AIR.jpg", specs: "Max speed 25 km/h / Бесплатный" }
+    ];
 
-// ==================== ОТОБРАЖЕНИЕ ====================
-function formatPrice(n) {
-  return Number(n).toLocaleString("ru-RU").replace(/,/g, " ");
-}
+    const tg = window.Telegram.WebApp;
+    tg.ready();
+    tg.expand();
 
-function updateBalanceDisplay() {
-  document.getElementById("balanceDisplay").textContent = formatPrice(state.balance);
-}
+    let currentUser = tg.initDataUnsafe?.user?.id || "guest_" + Math.floor(Math.random() * 10000);
+    let username = tg.initDataUnsafe?.user?.first_name || "Игрок";
 
-function renderShop() {
-  const grid = document.getElementById("shopGrid");
-  grid.innerHTML = "";
-  SCOOTERS.forEach(scooter => {
-    const card = document.createElement("div");
-    card.className = "scooter-card";
-    
-    // Кодируем путь к картинке
-    const imgSrc = encodeURI(scooter.image);
-    const canBuy = state.balance >= scooter.price;
+    let myData = { balance: 10000, garage: [] };
+    let allAds = [];
+    let currentTab = 'shop';
 
-    card.innerHTML = `
-      <img class="scooter-img" src="${imgSrc}" alt="${scooter.title}" onerror="this.style.display='none';this.parentElement.insertAdjacentHTML('afterbegin','<div style=\\'height:180px;background:#334155;display:flex;align-items:center;justify-content:center;color:#64748b;\\'>Фото не найдено</div>');">
-      <div class="scooter-body">
-        <div class="scooter-title">${scooter.title}</div>
-        <div class="scooter-specs">${scooter.specs}</div>
-        <div class="scooter-price">${scooter.price === 0 ? "Бесплатно" : formatPrice(scooter.price) + " ₪"}</div>
-        <button class="buy-btn" ${canBuy ? "" : "disabled"} onclick="buyItem('${scooter.id}')">
-          ${canBuy ? "Приобрести" : "Не хватает ₪"}
-        </button>
-      </div>
-    `;
-    grid.appendChild(card);
-  });
-}
+    // Слушаем наши данные
+    db.ref('users/' + currentUser).on('value', (snap) => {
+      if (snap.exists()) {
+        myData = snap.val();
+      } else {
+        db.ref('users/' + currentUser).set(myData);
+      }
+      updateBalance();
+      if (currentTab === 'garage') renderGarage();
+    });
 
-function renderGarage() {
-  const list = document.getElementById("garageList");
-  if (state.garage.length === 0) {
-    list.innerHTML = '<div class="empty">🎒 Гараж пуст. Купи самокат в магазине!</div>';
-    return;
-  }
-  list.innerHTML = "";
-  state.garage.forEach((item, index) => {
-    const div = document.createElement("div");
-    div.className = "garage-item";
-    div.innerHTML = `
-      <div class="garage-item-info">
-        <div class="garage-item-title">${item.title}</div>
-        <div class="garage-item-price">Куплен за ${formatPrice(item.price)} ₪</div>
-      </div>
-      <button class="sell-btn" onclick="openSellModal(${index})">Продать</button>
-    `;
-    list.appendChild(div);
-  });
-}
+    // Слушаем барахолку
+    db.ref('market').on('value', (snap) => {
+      allAds = [];
+      snap.forEach(child => {
+        allAds.push({ id: child.key, ...child.val() });
+      });
+      if (currentTab === 'market') renderMarket();
+    });
 
-function renderMarket() {
-  const list = document.getElementById("marketList");
-  if (state.market.length === 0) {
-    list.innerHTML = '<div class="empty">📢 На барахолке пока пусто. Выстави самокат из гаража!</div>';
-    return;
-  }
-  list.innerHTML = "";
-  state.market.forEach((item, index) => {
-    const div = document.createElement("div");
-    div.className = "ad-item";
-    div.innerHTML = `
-      <div class="ad-info">
-        <div class="ad-title">${item.title}</div>
-        <div class="ad-price">Продавец: ${item.seller} | Цена: ${formatPrice(item.price)} ₪</div>
-      </div>
-      <button class="buy-user-btn" onclick="buyFromMarket(${index})">Купить</button>
-    `;
-    list.appendChild(div);
-  });
-}
-
-function renderAll() {
-  updateBalanceDisplay();
-  renderShop();
-  renderGarage();
-  renderMarket();
-}
-
-// ==================== ДЕЙСТВИЯ ====================
-function showToast(msg) {
-  const t = document.getElementById("toast");
-  t.textContent = msg;
-  t.classList.add("show");
-  clearTimeout(window._toastTimer);
-  window._toastTimer = setTimeout(() => t.classList.remove("show"), 3000);
-}
-
-function buyItem(scooterId) {
-  const scooter = SCOOTERS.find(s => s.id === scooterId);
-  if (!scooter) return;
-
-  if (state.balance < scooter.price) {
-    showToast("⚠️ Недостаточно шекелей!");
-    return;
-  }
-
-  state.balance -= scooter.price;
-  state.garage.push({ title: scooter.title, price: scooter.price });
-  saveState(state);
-  renderAll();
-
-  showToast(`✅ Куплено: ${scooter.title}`);
-
-  sendToBot({ action: "buy_game_item", item: scooter.title, price: scooter.price });
-}
-
-function buyFromMarket(index) {
-  const ad = state.market[index];
-  if (!ad) return;
-  
-  if (state.balance < ad.price) {
-    showToast("⚠️ Недостаточно шекелей для покупки!");
-    return;
-  }
-  
-  state.balance -= ad.price;
-  state.market.splice(index, 1); // Убираем с барахолки
-  state.garage.push({ title: ad.title, price: ad.price });
-  saveState(state);
-  renderAll();
-  
-  showToast(`🤝 Куплено с барахолки: ${ad.title}`);
-  sendToBot({ action: "buy_user_ad", item: ad.title, price: ad.price });
-}
-
-// ==================== ПРОДАЖА ====================
-let sellIndex = null;
-
-function openSellModal(index) {
-  sellIndex = index;
-  const item = state.garage[index];
-  if (!item) return;
-  document.getElementById("sellModalTitle").textContent = item.title;
-  document.getElementById("sellPriceInput").value = "";
-  document.getElementById("sellModal").classList.add("show");
-}
-
-function closeSellModal() {
-  sellIndex = null;
-  document.getElementById("sellModal").classList.remove("show");
-}
-
-function confirmSell() {
-  if (sellIndex === null) return;
-  const input = document.getElementById("sellPriceInput");
-  const price = parseInt(input.value, 10);
-
-  if (isNaN(price) || price < 0) {
-    showToast("⚠️ Введи корректную цену (0 или больше)");
-    return;
-  }
-
-  const item = state.garage[sellIndex];
-  if (!item) { closeSellModal(); return; }
-
-  // Убираем из гаража локально
-  state.garage.splice(sellIndex, 1);
-  
-  // Добавляем на барахолку ЛОКАЛЬНО (для теста без бота)
-  state.market.push({ title: item.title, price: price, seller: "Вы" });
-  
-  saveState(state);
-  renderAll();
-  closeSellModal();
-
-  showToast(`📤 Заявка на продажу «${item.title}» отправлена на барахолку!`);
-
-  // Отправляем боту заявку
-  sendToBot({ action: "sell_ad", item: item.title, price: price });
-}
-
-// ==================== СВЯЗЬ С БОТОМ ====================
-function sendToBot(payload) {
-  try {
-    const tg = window.Telegram?.WebApp;
-    if (!tg || typeof tg.sendData !== "function") {
-      console.log("Браузерный режим, данные боту не отправлены:", payload);
-      return;
+    function updateBalance() {
+      document.getElementById('balance').innerText = `Баланс: ${(myData.balance || 0).toLocaleString('ru-RU')} ₪`;
     }
-    tg.sendData(JSON.stringify(payload));
-  } catch (e) {
-    console.error("sendToBot error:", e);
-  }
-}
 
-// ==================== ТАБЫ ====================
-function switchTab(tab, btn) {
-  document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
-  btn.classList.add("active");
-  document.getElementById("tab-shop").style.display = tab === "shop" ? "block" : "none";
-  document.getElementById("tab-garage").style.display = tab === "garage" ? "block" : "none";
-  document.getElementById("tab-market").style.display = tab === "market" ? "block" : "none";
-}
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => t.classList.remove('show'), 2500);
+    }
 
-// ==================== СТАРТ ====================
-document.addEventListener("DOMContentLoaded", () => {
-  try {
-    const tg = window.Telegram?.WebApp;
-    if (tg) { tg.ready(); tg.expand(); }
-  } catch (e) { console.error("Telegram init error:", e); }
-  renderAll();
-});
-</script>
+    function switchTab(tab) {
+      currentTab = tab;
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      event.target.classList.add('active');
+      render();
+    }
+
+    function buyScooter(id) {
+      const item = SCOOTERS.find(s => s.id === id);
+      if (!item) return;
+      if (item.price > myData.balance) { showToast('Не хватает шекелей'); return; }
+
+      myData.balance -= item.price;
+      myData.garage = myData.garage || [];
+      myData.garage.push({ title: item.title, price: item.price, image: item.image });
+      db.ref('users/' + currentUser).set(myData);
+      
+      showToast(`Ты купил: ${item.title}`);
+      render();
+    }
+
+    let sellIndex = null;
+    function openSellModal(i) {
+      sellIndex = i;
+      document.getElementById('sellModalTitle').textContent = myData.garage[i].title;
+      document.getElementById('sellPriceInput').value = "";
+      document.getElementById('sellModal').classList.add('show');
+    }
+    function closeSellModal() { sellIndex = null; document.getElementById('sellModal').classList.remove('show'); }
+
+    function confirmSell() {
+      if (sellIndex === null) return;
+      const price = parseInt(document.getElementById('sellPriceInput').value, 10);
+      if (isNaN(price) || price < 0) { showToast('Некорректная цена'); return; }
+
+      const item = myData.garage[sellIndex];
+      myData.garage.splice(sellIndex, 1);
+      db.ref('users/' + currentUser).set(myData);
+
+      db.ref('market').push().set({
+        sellerId: currentUser,
+        sellerName: username,
+        title: item.title,
+        price: price,
+        image: item.image || ''
+      });
+
+      closeSellModal();
+      showToast(`Выставлено: ${item.title}`);
+      render();
+    }
+
+    function buyFromMarket(adId) {
+      const ad = allAds.find(a => a.id === adId);
+      if (!ad) return;
+      if (myData.balance < ad.price) { showToast('Не хватает шекелей'); return; }
+
+      myData.balance -= ad.price;
+      myData.garage = myData.garage || [];
+      myData.garage.push({ title: ad.title, price: ad.price, image: ad.image });
+      db.ref('users/' + currentUser).set(myData);
+      db.ref('market/' + adId).remove();
+      
+      showToast(`Куплено: ${ad.title}`);
+      render();
+    }
+
+    function render() {
+      const content = document.getElementById('content');
+      content.innerHTML = '';
+
+      if (currentTab === 'shop') {
+        SCOOTERS.forEach(item => {
+          const canBuy = myData.balance >= item.price;
+          const priceText = item.price === 0 ? 'Бесплатно' : item.price.toLocaleString('ru-RU') + ' ₪';
+          content.innerHTML += `
+            <div class="card">
+              <img src="${item.image}" alt="${item.title}" onerror="this.style.display='none'">
+              <div class="card-body">
+                <div class="card-title">${item.title}</div>
+                <div class="card-rarity">${item.rarity}</div>
+                <div class="card-specs">${item.specs}</div>
+                <div class="card-price">${priceText}</div>
+                <button class="btn ${item.price === 0 ? 'btn-free' : 'btn-buy'}" 
+                        onclick="buyScooter('${item.id}')"
+                        ${!canBuy && item.price > 0 ? 'disabled' : ''}>
+                  ${item.price === 0 ? 'Приобрести' : (canBuy ? 'Купить' : 'Не хватает ₪')}
+                </button>
+              </div>
+            </div>`;
+        });
+      }
+
+      if (currentTab === 'garage') renderGarage();
+      if (currentTab === 'market') renderMarket();
+    }
+
+    function renderGarage() {
+      const content = document.getElementById('content');
+      if (!myData.garage || myData.garage.length === 0) {
+        content.innerHTML = `<div class="empty">Гараж пуст.<br>Купи что-нибудь в магазине.</div>`;
+        return;
+      }
+      content.innerHTML = '';
+      myData.garage.forEach((item, i) => {
+        content.innerHTML += `
+          <div class="card">
+            <img src="${item.image || ''}" alt="${item.title}" onerror="this.style.display='none'">
+            <div class="card-body">
+              <div class="card-title">${item.title}</div>
+              <div class="card-specs">Куплен за ${(item.price || 0).toLocaleString('ru-RU')} ₪</div>
+              <button class="btn btn-sell" onclick="openSellModal(${i})">Продать на барахолку</button>
+            </div>
+          </div>`;
+      });
+    }
+
+    function renderMarket() {
+      const content = document.getElementById('content');
+      if (allAds.length === 0) {
+        content.innerHTML = `<div class="empty">Барахолка пуста.<br>Выстави что-нибудь из гаража!</div>`;
+        return;
+      }
+      content.innerHTML = '';
+      allAds.forEach(ad => {
+        if (ad.sellerId === currentUser) return; // Свои не показываем
+        content.innerHTML += `
+          <div class="ad-item">
+            <div class="ad-info">
+              <div class="ad-title">${ad.title}</div>
+              <div class="ad-price">${ad.price.toLocaleString('ru-RU')} ₪ | Продавец: ${ad.sellerName}</div>
+            </div>
+            <button class="btn-buy-ad" onclick="buyFromMarket('${ad.id}')">Купить</button>
+          </div>`;
+      });
+    }
+
+    render();
+  </script>
 </body>
 </html>
